@@ -3,11 +3,15 @@ using UnityEngine.InputSystem;
 
 public class PlayerControllerX : MonoBehaviour
 {
+    [SerializeField] private float maxHeight = 15f;
     public bool gameOver;
+    private bool isLowEnough;
 
-    public float floatForce;
+    public float floatForce = 10f;
+    private float bounceForce = 10f;
     private float gravityModifier = 1.5f;
     private Rigidbody playerRb;
+    
 
     public InputAction floatAction;
 
@@ -22,22 +26,33 @@ public class PlayerControllerX : MonoBehaviour
     // Start is called before the first frame update
     void Start()
     {
+        playerRb = GetComponent<Rigidbody>();
         Physics.gravity *= gravityModifier;
         playerAudio = GetComponent<AudioSource>();
         floatAction.Enable();
 
         // Apply a small upward force at the start of the game
-        playerRb.AddForce(Vector3.up * 5, ForceMode.Impulse);
+        playerRb.AddForce(Vector3.up * floatForce);
 
     }
 
     // Update is called once per frame
     void Update()
     {
-        // While space is pressed and player is low enough, float up
-        if (floatAction.IsPressed() && !gameOver)
+        if (transform.position.y <= maxHeight)
         {
-            playerRb.AddForce(Vector3.up * floatForce);
+            isLowEnough = true;
+        }
+        else isLowEnough = false;
+
+    }
+
+    private void FixedUpdate()
+    {
+        // While space is pressed and player is low enough, float up
+        if (floatAction.IsPressed() && !gameOver && isLowEnough)
+        {
+            playerRb.AddForce(Vector3.up * floatForce, ForceMode.Force);
         }
     }
 
@@ -60,6 +75,11 @@ public class PlayerControllerX : MonoBehaviour
             playerAudio.PlayOneShot(moneySound, 1.0f);
             Destroy(other.gameObject);
 
+        }
+        
+        else if (other.gameObject.CompareTag("Ground"))
+        {
+            playerRb.AddForce(Vector3.up * bounceForce, ForceMode.Impulse);
         }
 
     }
